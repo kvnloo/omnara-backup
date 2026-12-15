@@ -109,10 +109,10 @@ WHERE sqlc.narg(agent_profile_ids)::uuid[] IS NOT NULL
   AND root.agent_profile_id = ANY(sqlc.narg(agent_profile_ids)::uuid[])
   AND (sqlc.narg(project_ids)::uuid[] IS NULL OR root.project_id = ANY(sqlc.narg(project_ids)::uuid[]))
 ), usage_rollup AS MATERIALIZED (
-SELECT width_bucket(usage.hour, sqlc.arg(bucket_starts)::timestamptz[])::integer AS bucket_number,
+SELECT coalesce(width_bucket(usage.hour, sqlc.narg(bucket_starts)::timestamptz[]), 1)::integer AS bucket_number,
        usage.project_id,
        usage.agent_id,
-       usage.configured_model_revision_id,
+       CASE WHEN sqlc.arg(group_by)::text = 'model' THEN usage.configured_model_revision_id END AS configured_model_revision_id,
        sum(usage.model_calls)::bigint AS model_calls,
        sum(usage.model_calls_with_reported_cost)::bigint AS model_calls_with_reported_cost,
        sum(usage.model_calls_with_effective_cost)::bigint AS model_calls_with_effective_cost,
@@ -129,12 +129,15 @@ GROUP BY 1, 2, 3, 4
 ), agent_scope AS MATERIALIZED (
 SELECT agent.id AS agent_id, agent.parent_agent_id IS NULL AS top_level, root.agent_profile_id
 FROM agents agent
-JOIN agents root ON root.project_id = agent.project_id AND root.id = agent.root_agent_id
+LEFT JOIN agents root ON sqlc.arg(group_by)::text = 'profile'
+  AND root.project_id = agent.project_id AND root.id = agent.root_agent_id
 WHERE agent.id IN (SELECT rollup.agent_id FROM usage_rollup rollup)
 ), profile_names AS MATERIALIZED (
-SELECT profile.id AS agent_profile_id, profile.name AS agent_profile_name
+SELECT profile.id AS agent_profile_id, profile.name AS agent_profile_name, project.name AS project_name
 FROM agent_profiles profile
-WHERE profile.id = ANY(ARRAY(SELECT DISTINCT scope.agent_profile_id FROM agent_scope scope))
+JOIN projects project ON project.id = profile.project_id
+WHERE sqlc.arg(group_by)::text = 'profile'
+  AND profile.id = ANY(ARRAY(SELECT DISTINCT scope.agent_profile_id FROM agent_scope scope))
 ), model_names AS MATERIALIZED (
 SELECT revision.id AS configured_model_revision_id, revision.configured_model_id,
        configured_model.name AS configured_model_name, provider_config.name AS model_provider_config_name
@@ -143,19 +146,16 @@ JOIN configured_models configured_model ON configured_model.org_id = revision.or
   AND configured_model.id = revision.configured_model_id
 JOIN model_provider_configs provider_config ON provider_config.org_id = configured_model.org_id
   AND provider_config.id = configured_model.model_provider_config_id
-WHERE revision.id = ANY(ARRAY(SELECT DISTINCT rollup.configured_model_revision_id FROM usage_rollup rollup))
-), project_names AS MATERIALIZED (
-SELECT project.id AS project_id, project.name AS project_name
-FROM projects project
-WHERE project.id = ANY(ARRAY(SELECT DISTINCT rollup.project_id FROM usage_rollup rollup))
+WHERE sqlc.arg(group_by)::text = 'model'
+  AND revision.id = ANY(ARRAY(SELECT DISTINCT rollup.configured_model_revision_id FROM usage_rollup rollup))
 )
 SELECT usage.bucket_number,
        model.configured_model_id,
-       model.configured_model_name,
-       model.model_provider_config_name,
+       coalesce(model.configured_model_name, '')::text AS configured_model_name,
+       coalesce(model.model_provider_config_name, '')::text AS model_provider_config_name,
        scope.agent_profile_id,
        coalesce(profile.agent_profile_name, '')::text AS agent_profile_name,
-       project.project_name,
+       coalesce(profile.project_name, '')::text AS project_name,
        sum(usage.model_calls)::bigint AS model_calls,
        sum(usage.model_calls_with_reported_cost)::bigint AS model_calls_with_reported_cost,
        sum(usage.model_calls_with_effective_cost)::bigint AS model_calls_with_effective_cost,
@@ -170,11 +170,10 @@ SELECT usage.bucket_number,
        (SELECT count(*) FROM agent_scope WHERE agent_scope.top_level)::bigint AS active_agents
 FROM usage_rollup usage
 JOIN agent_scope scope ON scope.agent_id = usage.agent_id
-JOIN model_names model ON model.configured_model_revision_id = usage.configured_model_revision_id
-JOIN project_names project ON project.project_id = usage.project_id
+LEFT JOIN model_names model ON model.configured_model_revision_id = usage.configured_model_revision_id
 LEFT JOIN profile_names profile ON profile.agent_profile_id = scope.agent_profile_id
 GROUP BY usage.bucket_number, model.configured_model_id, model.configured_model_name, model.model_provider_config_name,
-         scope.agent_profile_id, profile.agent_profile_name, usage.project_id, project.project_name
+         scope.agent_profile_id, profile.agent_profile_name, profile.project_name
 ORDER BY usage.bucket_number, model.configured_model_id, scope.agent_profile_id;
 
 -- name: FirstModelCallUsageAt :one

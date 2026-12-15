@@ -606,10 +606,10 @@ configured_models, configured_model_revisions, model_provider_configs`)
 		plan("SumModelCallUsageByAgentProfile", fmt.Sprintf("%s,%s,ARRAY['%s']::uuid[],NULL", org, projects, profile),
 			24, 2, 1)
 		for _, scope := range []string{"NULL", projects} {
-			plan("SumModelCallUsageByBucket", fmt.Sprintf("%s,%s,%s,%s,NULL,false,ARRAY[%s,date_trunc('hour', now())]",
+			plan("SumModelCallUsageByBucket", fmt.Sprintf("%s,%s,%s,%s,NULL,false,ARRAY[%s,date_trunc('hour', now())],'model'",
 				org, lastHours, until, scope, lastHours), 2*2002, pending+2, 1)
 		}
-		plan("SumModelCallUsageByBucket", fmt.Sprintf("%s,%s,%s,%s,ARRAY['%s']::uuid[],true,ARRAY[%s]",
+		plan("SumModelCallUsageByBucket", fmt.Sprintf("%s,%s,%s,%s,ARRAY['%s']::uuid[],true,ARRAY[%s],'profile'",
 			org, lastDay, until, projects, profile, lastDay), 2*24, 2, 2)
 	}
 }
