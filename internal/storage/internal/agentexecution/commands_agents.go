@@ -79,7 +79,7 @@ func (u *Unit) CreateAgent(ctx context.Context, input CreateAgentInput) (*Handle
 		return nil, err
 	}
 	h := u.handles[input.ID]
-	h.mutation = &executionMutation{head: ExecutionHead{AgentID: input.ID}, dirty: true, insertHead: true}
+	h.mutation = &executionMutation{orgID: orgID, head: ExecutionHead{AgentID: input.ID}, dirty: true, insertHead: true}
 	return h, nil
 }
 
@@ -92,6 +92,7 @@ func (h *Handle) SetInteractionTarget(
 	if _, err := h.Route(); err != nil {
 		return false, err
 	}
+	h.forgetSelection()
 	n, err := executiondb.New().
 		WriteExecutionInteractionTarget(ctx,
 			h.unit.DB(),
@@ -252,6 +253,11 @@ func (u *Unit) ClearIntegrationTargets(ctx context.Context, projectID, integrati
 	}
 	if err = u.LockAgentRefs(ctx, refs, nil); err != nil {
 		return err
+	}
+	for _, id := range ids {
+		if h := u.handles[id]; h != nil {
+			h.forgetSelection()
+		}
 	}
 	return q.ClearExecutionIntegrationTargets(
 		ctx,
