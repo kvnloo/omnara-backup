@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useInfiniteQueryItems } from '@/hooks/use-infinite-query-items'
 import { agentIcon, profileIcon } from '@/lib/agent-icon'
+import { usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 import { errorMessage } from '@/lib/submit-status'
 import { useProjectPage } from '@/lib/use-project-page'
 
@@ -40,6 +41,7 @@ function LatestAgentsColumn({ orgId, projectId }: ProjectScope) {
   const query = useAgents(orgId, projectId, { sort: '-updated_at', pageSize: overviewRowLimit })
   const agents = useInfiniteQueryItems(query).slice(0, overviewRowLimit)
   const { project } = useProjectPage()
+  const agentViewPath = usePreferredAgentViewPath()
   return (
     <OverviewColumn title="Recent agents">
       <ColumnContent
@@ -60,7 +62,7 @@ function LatestAgentsColumn({ orgId, projectId }: ProjectScope) {
           {agents.map((agent) => (
             <li key={agent.id} className="min-w-0">
               <Link
-                to="/projects/$projectId/agents/$agentId/events"
+                to={agentViewPath}
                 params={{ projectId, agentId: agent.id }}
                 className={overviewRowLinkClass}
               >

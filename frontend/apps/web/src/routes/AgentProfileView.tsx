@@ -34,6 +34,7 @@ import { UsageReportView } from '@/components/usage/UsageReport'
 import { UsageTimeseriesPanel } from '@/components/usage/UsageTimeseriesPanel'
 import { useProjectDirectory } from '@/hooks/use-project-directory'
 import { profileIcon } from '@/lib/agent-icon'
+import { preferredAgentViewPath } from '@/lib/agent-view-mode'
 import { formatCount } from '@/lib/format'
 import { isInsufficientCreditsError } from '@/lib/insufficient-credits'
 import { canManageOrg } from '@/lib/permissions'
@@ -385,7 +386,7 @@ function useProfileActions(
         profile: profile.id,
       })
       await navigate({
-        to: '/projects/$projectId/agents/$agentId/events',
+        to: preferredAgentViewPath(),
         params: { projectId, agentId: launched.agent.id },
         ignoreBlocker: true,
       })

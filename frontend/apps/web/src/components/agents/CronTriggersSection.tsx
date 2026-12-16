@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useInfiniteQueryItems } from '@/hooks/use-infinite-query-items'
+import { preferredAgentViewPath } from '@/lib/agent-view-mode'
 import { formatDateTime } from '@/lib/format'
 import { isInsufficientCreditsCode, isInsufficientCreditsError } from '@/lib/insufficient-credits'
 import { errorMessage } from '@/lib/submit-status'
@@ -176,7 +177,7 @@ function CronTriggerRunButton({
           onSuccess: (result) => {
             if (trigger.target.type === 'profile' && result.agent_id) {
               void navigate({
-                to: '/projects/$projectId/agents/$agentId/events',
+                to: preferredAgentViewPath(),
                 params: { projectId, agentId: result.agent_id },
                 ignoreBlocker: true,
               })

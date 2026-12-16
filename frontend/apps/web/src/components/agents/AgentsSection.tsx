@@ -42,6 +42,7 @@ import {
   type ActivityFilterValue,
   agentStatusLabel,
 } from '@/lib/agent-status'
+import { usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 
 type AgentListControls = ReturnType<typeof useAgentListControls>
 
@@ -233,6 +234,7 @@ function AgentInstanceCard({
   canManage: boolean
 }) {
   const projectId = agent.project_id
+  const agentViewPath = usePreferredAgentViewPath()
   const archiveAgent = useArchiveAgent(orgId, projectId)
 
   function archive() {
@@ -261,7 +263,7 @@ function AgentInstanceCard({
       title={
         <>
           <Link
-            to="/projects/$projectId/agents/$agentId"
+            to={agentViewPath}
             params={{ projectId, agentId: agent.id }}
             className={agentCardLinkClass}
           >
@@ -317,6 +319,7 @@ function AgentActionsMenu({
   showProfile: boolean
   onArchive?: () => void
 }) {
+  const agentViewPath = usePreferredAgentViewPath()
   const profileId = showProfile ? agent.agent_profile_id : undefined
   const canEditConfig = agent.current_config_id !== undefined
   const hasLinks = profileId !== undefined || canEditConfig
@@ -333,7 +336,7 @@ function AgentActionsMenu({
         {canEditConfig && (
           <DropdownMenuItem asChild>
             <Link
-              to="/projects/$projectId/agents/$agentId/events"
+              to={agentViewPath}
               params={{ projectId, agentId: agent.id }}
               search={{ config: true }}
             >

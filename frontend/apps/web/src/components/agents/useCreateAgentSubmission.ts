@@ -10,6 +10,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 
 import { configSubmitError } from '@/lib/agent-config-issues'
+import { preferredAgentViewPath } from '@/lib/agent-view-mode'
 import { isInsufficientCreditsError } from '@/lib/insufficient-credits'
 import type { SubmitStatus } from '@/lib/submit-status'
 import { idle, settleSubmission, submitting } from '@/lib/submit-status'
@@ -83,7 +84,7 @@ export function useCreateAgentSubmission(orgId: string, projectId: string) {
           config: profile.configId,
         })
         await navigate({
-          to: '/projects/$projectId/agents/$agentId/events',
+          to: preferredAgentViewPath(),
           params: { projectId, agentId: launch.agent.id },
           ignoreBlocker: true,
         })

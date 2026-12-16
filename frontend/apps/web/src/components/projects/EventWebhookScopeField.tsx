@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select'
 import { useInfiniteQueryItems } from '@/hooks/use-infinite-query-items'
 import { useTypeaheadSearch } from '@/hooks/use-resource-list'
+import { usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 
 const selectionLabels = {
   project: 'All agents in this project',
@@ -206,6 +207,7 @@ export function EventWebhookScopeLabel({
   scope: EventWebhookScope
   name?: string
 }) {
+  const agentViewPath = usePreferredAgentViewPath()
   if (scope.type === 'project') return <>All agents in this project</>
   if (scope.type === 'profile')
     return (
@@ -222,7 +224,7 @@ export function EventWebhookScopeLabel({
     <span className="flex items-center gap-1">
       Agent:{' '}
       <Link
-        to="/projects/$projectId/agents/$agentId"
+        to={agentViewPath}
         params={{ projectId, agentId: scope.agent_id }}
         className="flex min-w-0 items-center gap-1.5 hover:underline"
       >

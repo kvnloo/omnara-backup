@@ -2,11 +2,16 @@
 
 import { createOmnaraClient } from '@omnara/sdk'
 import { QueryClient } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import {
+  agentViewPaths,
+  redirectToPreferredAgentView,
+  writeAgentViewMode,
+} from '@/lib/agent-view-mode'
 import { redirectSignedInStaleCallback } from '@/lib/router-auth'
 import { fakeApi, jsonResponse } from '@/test/fake-api'
-import { currentUser } from '@/test/fixtures'
+import { currentUser, fakeId } from '@/test/fixtures'
 
 function loginBeforeLoad(search: string, signedIn: boolean) {
   const api = fakeApi([
@@ -47,4 +52,53 @@ describe('login route', () => {
     await expect(result).resolves.toBeUndefined()
     expect(api.requestsTo('GET', '/api/v1/me')).toHaveLength(0)
   })
+})
+
+function agentIndexRedirect(
+  params: { projectId: string; agentId: string },
+  search: { config?: boolean },
+) {
+  try {
+    redirectToPreferredAgentView({ params, search })
+  } catch (thrown: unknown) {
+    return thrown
+  }
+}
+
+describe('agent index route', () => {
+  const params = { projectId: fakeId('proj'), agentId: fakeId('agt') }
+
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    window.localStorage.clear()
+  })
+
+  it('redirects to Event log by default when no tab preference is stored', () => {
+    expect(agentIndexRedirect(params, {})).toMatchObject({
+      options: {
+        to: agentViewPaths.events,
+        params,
+        search: undefined,
+        replace: true,
+      },
+    })
+  })
+
+  it.each(['events', 'chat', 'traces'] as const)(
+    'redirects to the stored %s tab and preserves config search state',
+    (mode) => {
+      writeAgentViewMode(mode)
+      expect(agentIndexRedirect(params, { config: true })).toMatchObject({
+        options: {
+          to: agentViewPaths[mode],
+          params,
+          search: { config: true },
+          replace: true,
+        },
+      })
+    },
+  )
 })

@@ -14,6 +14,7 @@ import {
   OverviewRowTime,
 } from '@/components/overview/OverviewColumn'
 import { agentIcon, profileIcon } from '@/lib/agent-icon'
+import { usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 
 export function OverviewSummary({ overview }: { overview: OrgOverviewResponse }) {
   return (
@@ -27,6 +28,7 @@ export function OverviewSummary({ overview }: { overview: OrgOverviewResponse })
 
 function LatestAgentsColumn({ overview }: { overview: OrgOverviewResponse }) {
   const agents = overview.recent_agents.slice(0, overviewRowLimit)
+  const agentViewPath = usePreferredAgentViewPath()
   return (
     <OverviewColumn title="Recent agents">
       {agents.length === 0 ? (
@@ -36,7 +38,7 @@ function LatestAgentsColumn({ overview }: { overview: OrgOverviewResponse }) {
           {agents.map((agent) => (
             <li key={agent.id} className="min-w-0">
               <Link
-                to="/projects/$projectId/agents/$agentId/events"
+                to={agentViewPath}
                 params={{ projectId: agent.project_id, agentId: agent.id }}
                 className={overviewRowLinkClass}
               >

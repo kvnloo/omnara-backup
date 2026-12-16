@@ -37,6 +37,7 @@ import { useProjectDirectory } from '@/hooks/use-project-directory'
 import { resourceSortOptions, useResourceList } from '@/hooks/use-resource-list'
 import { agentIcon, profileIcon } from '@/lib/agent-icon'
 import { agentStatusLabel } from '@/lib/agent-status'
+import { preferredAgentViewPath, usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 import { formatCount, formatTimeAgo } from '@/lib/format'
 import { isInsufficientCreditsError } from '@/lib/insufficient-credits'
 import { canManageOrg } from '@/lib/permissions'
@@ -233,7 +234,7 @@ function LaunchProfileButton({
         profile: profile.id,
       })
       await navigate({
-        to: '/projects/$projectId/agents/$agentId',
+        to: preferredAgentViewPath(),
         params: { projectId: profile.project_id, agentId: launched.agent.id },
       })
     } catch (error) {
@@ -418,13 +419,14 @@ function RecentAgentList({
   agents: Agent[]
   moreLabel: string | undefined
 }) {
+  const agentViewPath = usePreferredAgentViewPath()
   return (
     <div className="flex flex-col gap-1 border-t px-2 py-2">
       <ul className="flex flex-col gap-0.5">
         {agents.map((agent) => (
           <li key={agent.id}>
             <Link
-              to="/projects/$projectId/agents/$agentId"
+              to={agentViewPath}
               params={{ projectId, agentId: agent.id }}
               className="hover:bg-accent flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors"
             >

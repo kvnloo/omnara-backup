@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useInfiniteQueryItems } from '@/hooks/use-infinite-query-items'
 import { agentIcon } from '@/lib/agent-icon'
+import { usePreferredAgentViewPath } from '@/lib/agent-view-mode'
 import { errorMessage } from '@/lib/submit-status'
 
 import { integrationConversation } from './integrationConversation'
@@ -86,6 +87,7 @@ function ConversationCard({
   busy: boolean
   onStop: () => void
 }) {
+  const agentViewPath = usePreferredAgentViewPath()
   const conversation = integrationConversation(integration, subscription)
   const agentName = subscription.agent_name || subscription.agent_id
   const pullRequestNote =
@@ -97,7 +99,7 @@ function ConversationCard({
       icon={agentIcon(undefined, subscription.agent_id)}
       title={
         <Link
-          to="/projects/$projectId/agents/$agentId/events"
+          to={agentViewPath}
           params={{ projectId, agentId: subscription.agent_id }}
           className={agentCardLinkClass}
         >

@@ -4,6 +4,11 @@ import { Link } from '@tanstack/react-router'
 
 import { AgentIcon } from '@/components/agents/AgentIcon'
 import { agentIcon, profileIcon } from '@/lib/agent-icon'
+import {
+  type AgentViewMode,
+  agentViewPaths,
+  usePreferredAgentViewPath,
+} from '@/lib/agent-view-mode'
 import { cn } from '@/lib/utils'
 
 const referenceLinkClass = 'flex min-w-0 items-center gap-1.5 hover:underline'
@@ -32,10 +37,19 @@ export function ProfileReferenceLink({
   )
 }
 
-export function AgentReferenceLink({ agent, name }: { agent: Agent; name: string }) {
+export function AgentReferenceLink({
+  agent,
+  name,
+  view,
+}: {
+  agent: Agent
+  name: string
+  view?: AgentViewMode
+}) {
+  const preferredPath = usePreferredAgentViewPath()
   return (
     <Link
-      to="/projects/$projectId/agents/$agentId"
+      to={view ? agentViewPaths[view] : preferredPath}
       params={{ projectId: agent.project_id, agentId: agent.id }}
       className={referenceLinkClass}
     >
@@ -53,16 +67,19 @@ export function FetchedAgentReferenceLink({
   orgId,
   projectId,
   agentId,
+  view,
 }: {
   orgId: string
   projectId: string
   agentId: string
+  view?: AgentViewMode
 }) {
+  const preferredPath = usePreferredAgentViewPath()
   const { data } = useAgentQuery(orgId, projectId, agentId)
   if (!data) {
     return (
       <Link
-        to="/projects/$projectId/agents/$agentId"
+        to={view ? agentViewPaths[view] : preferredPath}
         params={{ projectId, agentId }}
         className="truncate font-mono text-xs hover:underline"
       >
@@ -70,5 +87,5 @@ export function FetchedAgentReferenceLink({
       </Link>
     )
   }
-  return <AgentReferenceLink agent={data.agent} name={data.agent.name || 'Agent'} />
+  return <AgentReferenceLink agent={data.agent} name={data.agent.name || 'Agent'} view={view} />
 }

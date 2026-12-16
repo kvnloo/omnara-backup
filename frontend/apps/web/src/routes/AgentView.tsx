@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button'
 import { MessageScrollerProvider } from '@/components/ui/message-scroller'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { agentIcon, profileIcon } from '@/lib/agent-icon'
+import { type AgentViewMode, agentViewPaths, writeAgentViewMode } from '@/lib/agent-view-mode'
 import type { CssVariables } from '@/lib/css'
 import { canManageOrg } from '@/lib/permissions'
 import { useActiveOrg } from '@/lib/use-active-org'
@@ -44,23 +45,16 @@ import { cn } from '@/lib/utils'
 const agentDetailPollInterval = 5_000
 const agentSidebarStyle: CssVariables = { '--sidebar-width': agentPaneWidth }
 
-type AgentViewMode = 'events' | 'chat' | 'traces'
-
 const viewTabs: { value: AgentViewMode; label: string }[] = [
   { value: 'events', label: 'Event log' },
   { value: 'chat', label: 'Chat' },
   { value: 'traces', label: 'Traces' },
 ]
-const viewPaths = {
-  events: '/projects/$projectId/agents/$agentId/events',
-  chat: '/projects/$projectId/agents/$agentId/chat',
-  traces: '/projects/$projectId/agents/$agentId/traces',
-} as const
 
 function useAgentViewMode(): AgentViewMode {
   const matchRoute = useMatchRoute()
-  if (matchRoute({ to: viewPaths.chat })) return 'chat'
-  if (matchRoute({ to: viewPaths.traces })) return 'traces'
+  if (matchRoute({ to: agentViewPaths.chat })) return 'chat'
+  if (matchRoute({ to: agentViewPaths.traces })) return 'traces'
   return 'events'
 }
 
@@ -150,7 +144,7 @@ export function AgentView() {
     setConfigOpen(false)
     if (search.config) {
       void navigate({
-        to: viewPaths[view],
+        to: agentViewPaths[view],
         params: { projectId, agentId },
         search: {},
         replace: true,
@@ -305,6 +299,7 @@ export function AgentView() {
         orgId={activeOrg.id}
         projectId={projectId}
         agent={agent}
+        view={view}
         machineIds={data.machine_ids}
         mcpConnections={data.mcp_connections}
         profile={profile}
@@ -334,8 +329,9 @@ function AgentViewTabs({
       value={view}
       tabs={viewTabs}
       onValueChange={(nextView) => {
+        writeAgentViewMode(nextView)
         void navigate({
-          to: viewPaths[nextView],
+          to: agentViewPaths[nextView],
           params: { projectId, agentId },
         })
       }}
